@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0F3D2E">
+  <meta name="description" content="ApnaMistri — پنجاب کا مفت کاریگر اور دکاندار نیٹ ورک • زیرو کمیشن">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ApnaMistri">
+  <title>ApnaMistri — پنجاب کا مفت کاریگر اور دکاندار نیٹ ورک</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    :root { --brand: #0F3D2E; --accent: #D97706; }
+    body { background: #f8FBF9; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Nastaliq Urdu", sans-serif; }
+    input, select, textarea, button { font: inherit; }
+    .modal { display: none; }
+    .modal.open { display: flex; }
+    .featured-card { border: 2px solid #D97706; background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 45%); }
+    .pending-card { border: 2px dashed #64748b; background: #f8fafc; }
+    .ltr { direction: ltr; text-align: left; }
+    .num-lock { font-variant-numeric: tabular-nums; unicode-bidi: isolate; direction: ltr; display: inline-block; }
+    .tab-active { background: #0F3D2E; color: #fff; }
+    .card-highlight { outline: 3px solid #D97706; box-shadow: 0 0 0 5px #D9770626; }
+    .chat-bubble-user { background: #FEF3C7; border-radius: 14px; padding: 8px 12px; text-align: left; direction: ltr; }
+    .chat-bubble-bot { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 8px 12px; }
+    #reader { width: 100%; max-width: 320px; margin: 0 auto; border-radius: 12px; overflow: hidden; }
+    .id-card-print { border: 3px solid #0F3D2E; border-radius: 16px; background: #fff; overflow: hidden; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #idCardPrintArea, #idCardPrintArea * { visibility: visible !important; }
+      #idCardPrintArea { position: fixed; inset: 0; margin: auto; width: 92%; max-width: 520px; height: fit-content; }
+    }
+  </style>
+</head>
+<body class="text-slate-900 min-h-screen flex flex-col">
+
+  <!-- ہیڈر -->
+  <header class="sticky top-0 z-40 bg-[#0F3D2E] text-white shadow-md">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.3-.7-.7-2.3 2.3-2.3z"/>
+          </svg>
+        </div>
+        <div>
+          <b class="text-base sm:text-lg leading-none block">ApnaMistri <span class="text-amber-300 text-xs sm:text-sm font-semibold">| پنجاب کاریگر</span></b>
+          <span class="text-[11px] sm:text-xs text-emerald-200">زیرو کمیشن • 100% مفت نیٹ ورک • PUNJAB ONLY 🇵🇰</span>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-1.5 text-xs">
+        <button id="ceoBtn" onclick="openAdminModal()" class="bg-slate-900 hover:bg-black text-amber-300 border border-amber-400/50 rounded-lg px-2.5 py-2 font-extrabold">🔐 CEO Control</button>
+        <button onclick="openScanModal()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-lg px-2.5 py-2 font-extrabold">📷 Scan QR / ID</button>
+        <button id="getAppBtn" class="bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg px-2.5 py-2 font-extrabold">📲 Get APP</button>
+        <button id="langBtn" class="bg-white/15 hover:bg-white/25 rounded-lg px-2.5 py-2 font-bold">EN</button>
+        <button id="downloadApp" class="bg-white/15 hover:bg-white/25 rounded-lg px-2.5 py-2 font-bold">⬇ ڈاؤن لوڈ</button>
+        <button onclick="openRegisterModal()" class="bg-amber-600 hover:bg-amber-500 text-white rounded-lg px-2.5 py-2 font-bold">+ کاریگر رجسٹر کریں</button>
+        <button onclick="openShopModal()" class="bg-white/15 hover:bg-white/20 text-white rounded-lg px-2.5 py-2 font-bold">+ دکاندار رجسٹر</button>
+        <button id="agentOpen" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg px-2.5 py-2 font-bold">🤖 AI ایجنٹ</button>
+        <button id="appQrBtn" class="bg-white/15 hover:bg-white/25 rounded-lg px-2.5 py-2">📱 App QR</button>
+        <button onclick="scrollToHistory()" class="bg-white/10 hover:bg-white/20 rounded-lg px-2.5 py-2">Job History</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CEO Master Mode Banner -->
+  <div id="adminBanner" class="hidden bg-slate-900 text-amber-300 border-b-2 border-amber-500 p-2.5 text-center text-xs font-bold flex-wrap items-center justify-center gap-2">
+    <span>🔓 CEO Master Mode ACTIVE — آپ ہر کارڈ شامل، ایڈٹ، ڈیلیٹ اور اپروو کر سکتے ہیں</span>
+    <button onclick="openAddCardModal('worker')" class="bg-amber-500 text-slate-950 px-3 py-1 rounded-lg font-extrabold">+ نیا کاریگر کارڈ</button>
+    <button onclick="openAddCardModal('shop')" class="bg-emerald-500 text-slate-950 px-3 py-1 rounded-lg font-extrabold">+ نئی دکان کارڈ</button>
+    <button onclick="openAdminModal()" class="bg-white/15 text-white px-3 py-1 rounded-lg">⚙️ Settings / PIN</button>
+    <button onclick="logoutAdmin()" class="bg-red-600 text-white px-3 py-1 rounded-lg">🔒 Lock</button>
+  </div>
+
+  <!-- QR Auto-Fill Banner -->
+  <div id="qrBanner" class="hidden bg-emerald-100 border-b-2 border-emerald-500 p-3 text-center text-sm font-bold text-emerald-900"></div>
+
+  <!-- ٹاپ فاؤنڈر و پارٹنر بینر -->
+  <div class="bg-amber-50 border-b border-amber-200 text-slate-900">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap justify-between items-center gap-2 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="bg-[#0F3D2E] text-white px-2.5 py-0.5 rounded-full font-bold">بانی و CEO: محمد سعید</span>
+        <span class="text-slate-700">الیکٹریکل و سولر پارٹنر: <b class="text-amber-800">محمد شفیق</b> (میانوالی • اسپیشل آفر پر پورا پنجاب)</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="tel:03035528796" class="font-bold text-[#0F3D2E] hover:underline num-lock">📞 0303-5528796</a>
+        <a href="mailto:mmsaeed55@yahoo.com" class="text-slate-600 hover:underline hidden sm:inline">✉️ mmsaeed55@yahoo.com</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ہیرو سیکشن -->
+  <section class="bg-gradient-to-b from-[#0F3D2E] to-slate-900 text-white px-3 sm:px-4 py-8 sm:py-12">
+    <div class="max-w-4xl mx-auto text-center">
+      <span class="inline-block bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold px-3 py-1 rounded-full mb-3">خصوصی توجہ: میانوالی اور پورا پنجاب • 100% FREE • ZERO COMMISSION</span>
+      <h1 id="heroTitle" class="text-2xl sm:text-4xl font-extrabold leading-snug">اپنے علاقے کا مستری ہو یا دکاندار، اب ایک کلک پر</h1>
+      <p id="heroSub" class="mt-2 text-slate-300 text-sm sm:text-base">پلمبر، الیکٹریشن، اے سی و فریج، واشنگ مشین، سولر، کارپینٹر اور راج مستری — بغیر کسی کمیشن کے براہِ راست WhatsApp پر۔</p>
+
+      <!-- سرچ بار -->
+      <div class="bg-white text-slate-900 rounded-2xl p-3 mt-7 shadow-xl grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-right">
+        <select id="filterDist" class="border border-slate-200 rounded-xl p-3 text-sm">
+          <option value="">تمام اضلاع (پنجاب)</option>
+          <option value="Mianwali">میانوالی (مین ہدف)</option>
+          <option value="Multan">ملتان</option>
+          <option value="Lahore">لاہور</option>
+          <option value="Faisalabad">فیصل آباد</option>
+          <option value="Rawalpindi">راولپنڈی</option>
+          <option value="Gujranwala">گوجرانوالہ</option>
+          <option value="Sialkot">سیالکوٹ</option>
+          <option value="Sargodha">سرگودھا</option>
+          <option value="Bahawalpur">بہاولپور</option>
+          <option value="Sahiwal">ساہیوال</option>
+          <option value="Sheikhupura">شیخوپورہ</option>
+          <option value="Rahim Yar Khan">رحیم یار خان</option>
+          <option value="Attock">اٹک</option>
+          <option value="Jhelum">جہلم</option>
+          <option value="Chakwal">چکوال</option>
+          <option value="Gujrat">گجرات</option>
+          <option value="Kasur">قصور</option>
+          <option value="Okara">اوکاڑہ</option>
+          <option value="Islamabad (Nearby)">اسلام آباد (قریبی علاقہ)</option>
+        </select>
+        <input id="filterSearch" placeholder="شہر، محلہ، نام یا CNIC تلاش کریں..." class="border border-slate-200 rounded-xl p-3 text-sm">
+        <select id="filterCat" class="border border-slate-200 rounded-xl p-3 text-sm">
+          <option value="">تمام کیٹیگریز</option>
+          <option value="Solar & UPS">سولر اور یو پی ایس / الیکٹریکل</option>
+          <option value="Electrician">الیکٹریشن / وائرنگ</option>
+          <option value="Plumber">پلمبر</option>
+          <option value="AC & Fridge">اے سی و فریج / واشنگ مشین</option>
+          <option value="Carpenter">کارپینٹر اور فرنیچر</option>
+          <option value="Mason">ٹھیکیدار / راج مستری</option>
+          <option value="Mechanic">آٹو / بائیک مکینک</option>
+          <option value="Welder">ویلڈر / گرل میکر</option>
+          <option value="Ceiling">سیلنگ / فال سیلنگ</option>
+        </select>
+        <button onclick="renderData()" class="bg-amber-600 hover:bg-amber-500 text-white rounded-xl p-3 font-bold text-sm">تلاش کریں</button>
+      </div>
+
+      <!-- سٹیٹس -->
+      <div class="grid grid-cols-3 gap-3 max-w-sm mx-auto mt-5 text-center">
+        <div class="bg-white/10 rounded-xl py-2 px-2"><b id="countWorkers" class="text-base text-amber-300 block num-lock">0</b><span class="text-[10px] text-emerald-200">رجسٹرڈ کاریگر</span></div>
+        <div class="bg-white/10 rounded-xl py-2 px-2"><b id="countShops" class="text-base text-amber-300 block num-lock">0</b><span class="text-[10px] text-emerald-200">مقامی دکانیں</span></div>
+        <div class="bg-white/10 rounded-xl py-2 px-2"><b id="countJobs" class="text-base text-amber-300 block num-lock">0</b><span class="text-[10px] text-emerald-200">جاب درخواستیں</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- مین مواد -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-4 py-8 flex-1 w-full">
+
+    <!-- کیٹیگریز -->
+    <div class="flex justify-between items-center mb-3">
+      <h2 class="font-extrabold text-lg text-[#0F3D2E]">سروسز / Categories</h2>
+      <button onclick="clearFilter()" class="text-xs text-amber-700 font-semibold">فلٹرز صاف کریں</button>
+    </div>
+    <div id="catGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8"></div>
+
+    <!-- ٹیبز -->
+    <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+      <div class="inline-flex bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+        <button id="tabWBtn" onclick="switchTab('workers')" class="tab-active rounded-lg px-4 py-2 text-sm font-bold">مقامی کاریگر</button>
+        <button id="tabSBtn" onclick="switchTab('shops')" class="text-slate-600 rounded-lg px-4 py-2 text-sm font-bold">مقامی دکاندار</button>
+      </div>
+      <span id="resultCount" class="text-xs bg-white border rounded-lg px-3 py-1.5 num-lock"></span>
+    </div>
+
+    <!-- کاریگر گرڈ -->
+    <div id="workersGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+    <!-- دکاندار گرڈ -->
+    <div id="shopsGrid" class="hidden grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+    <!-- جاب ہسٹری + بیک اپ -->
+    <section id="historySection" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 mt-10 shadow-sm">
+      <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+        <div>
+          <h2 class="font-bold text-lg text-[#0F3D2E]">Job History اور ڈیٹا بیک اپ</h2>
+          <p class="text-xs text-slate-500">یہ ڈیٹا براؤزر کے لوکل اسٹوریج میں محفوظ ہے۔ بیک اپ کے لیے JSON ڈاؤن لوڈ کریں۔</p>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <button onclick="exportCSV()" class="bg-[#0F3D2E] text-white rounded-lg px-3 py-2 font-semibold">Jobs CSV ڈاؤن لوڈ</button>
+          <button onclick="exportJSON()" class="bg-amber-600 text-white rounded-lg px-3 py-2 font-semibold">مکمل بیک اپ (JSON)</button>
+          <label class="bg-slate-100 border rounded-lg px-3 py-2 cursor-pointer">بیک اپ ری اسٹور<input id="restoreFile" type="file" accept="application/json" class="hidden"></label>
+        </div>
+      </div>
+      <div class="overflow-x-auto border rounded-xl">
+        <table class="w-full min-w-[650px] text-sm text-right">
+          <thead class="bg-slate-100 text-slate-700">
+            <tr>
+              <th class="p-3">Ticket</th>
+              <th class="p-3">کاریگر</th>
+              <th class="p-3">صارف و فون</th>
+              <th class="p-3">کام کی تفصیل</th>
+              <th class="p-3">تاریخ</th>
+              <th class="p-3">اسٹیٹس</th>
+            </tr>
+          </thead>
+          <tbody id="jobsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- حفاظتی ہدایت -->
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 mt-7 text-sm text-amber-950">
+      ⚠️ <b>حفاظتی ہدایت:</b> کام شروع کرنے سے پہلے وزٹ فیس، مزدوری اور سامان کے اخراجات واضح طور پر طے کر لیں۔<br>
+      <span class="text-xs" dir="ltr">Agree on visit, inspection, labour and material costs before starting work.</span>
+    </div>
+  </main>
+
+  <!-- فوٹر -->
+  <footer class="bg-[#0F3D2E] text-white text-center py-6 mt-10 text-xs space-y-1">
+    <b class="text-sm">ApnaMistri — پنجاب کا مفت سروس نیٹ ورک</b>
+    <p class="text-amber-300 font-semibold">بانی و CEO: محمد سعید | الیکٹریکل و سولر پارٹنر: محمد شفیق</p>
+    <p class="text-emerald-200">کسی بھی قسم کا کوئی کمیشن نہیں لیا جاتا۔ رابطہ: <a href="mailto:mmsaeed55@yahoo.com" class="underline">mmsaeed55@yahoo.com</a></p>
+    <p class="text-slate-300" dir="ltr">© <span id="year"></span> ApnaMistri • Free Local Service Directory • Zero Commission</p>
+  </footer>
+
+  <!-- موڈل: CEO Master Control / PIN -->
+  <div id="adminModal" class="modal fixed inset-0 z-50 bg-black/60 items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-md shadow-2xl space-y-3 text-sm">
+      <div class="flex justify-between items-center border-b pb-2">
+        <b class="text-base text-[#0F3D2E]">🔐 CEO Master Control</b>
+        <button onclick="hideModal('adminModal')" class="text-2xl text-slate-400">&times;</button>
+      </div>
+
+      <div id="adminLoginBox" class="space-y-3">
+        <p class="text-xs text-slate-600">صرف CEO (محمد سعید) ہی کارڈ شامل کرنے، ایڈٹ کرنے، ڈیلیٹ کرنے اور فائنل اپروو کرنے کا اختیار رکھتے ہیں۔</p>
+        <input id="adminPinInput" type="password" inputmode="numeric" placeholder="CEO PIN درج کریں (ڈیفالٹ: 5528)" class="w-full border rounded-xl p-3 ltr text-center tracking-widest">
+        <button onclick="verifyAdminPin()" class="w-full bg-[#0F3D2E] text-white rounded-xl py-3 font-bold">🔓 Unlock Master Control</button>
+        <p id="adminErr" class="hidden text-xs text-red-600 font-bold text-center"></p>
+      </div>
+
+      <div id="adminPanelBox" class="hidden space-y-3">
+        <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-3 text-xs text-emerald-900 font-bold">
+          ✅ Master Control ACTIVE — اب آپ unlimited کارڈز شامل، ایڈٹ، ڈیلیٹ اور اپروو کر سکتے ہیں۔
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="hideModal('adminModal');openAddCardModal('worker')" class="bg-amber-600 text-white rounded-xl py-2.5 font-bold text-xs">+ نیا کاریگر کارڈ</button>
+          <button onclick="hideModal('adminModal');openAddCardModal('shop')" class="bg-[#0F3D2E] text-white rounded-xl py-2.5 font-bold text-xs">+ نئی دکان کارڈ</button>
+        </div>
+        <div class="border-t pt-3 space-y-2">
+          <p class="text-xs font-bold text-slate-700">Admin PIN تبدیل کریں:</p>
+          <div class="flex gap-2">
+            <input id="newPinInput" inputmode="numeric" placeholder="نیا PIN (4+ ہندسے)" class="flex-1 border rounded-xl px-3 py-2 text-xs ltr">
+            <button onclick="changeAdminPin()" class="bg-slate-800 text-white px-3 rounded-xl text-xs font-bold">Save PIN</button>
+          </div>
+        </div>
+        <div class="border-t pt-3 flex gap-2">
+          <button onclick="exportJSON()" class="flex-1 bg-amber-600 text-white rounded-xl py-2 text-xs font-bold">JSON بیک اپ</button>
+          <button onclick="logoutAdmin()" class="flex-1 bg-red-600 text-white rounded-xl py-2 text-xs font-bold">🔒 Lock Admin</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- موڈل: CEO Add / Edit Card (Worker or Shop) -->
+  <div id="cardModal" class="modal fixed inset-0 z-50 bg-black/60 items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-lg shadow-2xl max-h-[92vh] overflow-y-auto space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <b id="cardModalTitle" class="text-base text-[#0F3D2E]">نیا کارڈ شامل کریں</b>
+        <button onclick="hideModal('cardModal')" class="text-2xl text-slate-400">&times;</button>
+      </div>
+
+      <form id="adminCardForm" class="grid sm:grid-cols-2 gap-2.5 text-sm" onsubmit="handleAdminCardSubmit(event)">
+        <input type="hidden" id="acType">
+        <input type="hidden" id="acId">
+
+        <!-- Worker fields -->
+        <div id="acWorkerFields" class="sm:col-span-2 grid sm:grid-cols-2 gap-2.5">
+          <input required placeholder="پورا نام" id="acName" class="border rounded-xl p-3 sm:col-span-2">
+          <input placeholder="عہدہ / رول (مثلاً فیچرڈ پارٹنر)" id="acRole" class="border rounded-xl p-3 sm:col-span-2">
+          <input required inputmode="tel" placeholder="موبائل 03XXXXXXXXX" id="acPhone" class="border rounded-xl p-3 ltr">
+          <input inputmode="tel" placeholder="دوسرا نمبر (اختیاری)" id="acAltPhone" class="border rounded-xl p-3 ltr">
+          <input placeholder="WhatsApp انٹرنیشنل (923XXXXXXXXX)" id="acWhatsapp" class="border rounded-xl p-3 ltr">
+          <input placeholder="CNIC / ID نمبر (اختیاری)" id="acCnic" class="border rounded-xl p-3 ltr">
+          <select required id="acCat" class="border rounded-xl p-3 sm:col-span-2">
+            <option value="Solar & UPS">سولر اور یو پی ایس / الیکٹریکل</option>
+            <option value="Electrician">الیکٹریشن / وائرنگ</option>
+            <option value="Plumber">پلمبر</option>
+            <option value="AC & Fridge">اے سی و فریج / واشنگ مشین</option>
+            <option value="Carpenter">کارپینٹر اور فرنیچر</option>
+            <option value="Mason">ٹھیکیدار / راج مستری</option>
+            <option value="Mechanic">آٹو / بائیک مکینک</option>
+            <option value="Welder">ویلڈر / گرل میکر</option>
+            <option value="Ceiling">سیلنگ / فال سیلنگ</option>
+          </select>
+          <input required placeholder="ضلع (مثلاً Mianwali)" id="acDist" class="border rounded-xl p-3">
+          <input required placeholder="شہر / محلہ / پتہ" id="acArea" class="border rounded-xl p-3">
+          <input type="number" min="0" max="60" value="1" placeholder="تجربہ (سال)" id="acExp" class="border rounded-xl p-3">
+          <select id="acMode" class="border rounded-xl p-3">
+            <option value="صرف اپنے شہر میں">صرف اپنے شہر میں</option>
+            <option value="پنجاب کے دیگر شہروں میں (اضافی سفری خرچ الگ)">پنجاب کے دیگر شہروں میں (اضافی سفری خرچ الگ)</option>
+          </select>
+          <textarea required placeholder="کام کی تفصیل / بائیو" id="acBio" rows="2" class="border rounded-xl p-3 sm:col-span-2"></textarea>
+          <label class="flex items-center gap-2 text-xs sm:col-span-2"><input type="checkbox" id="acFeatured"> ⭐ فیچرڈ پارٹنر بنائیں</label>
+        </div>
+
+        <!-- Shop fields -->
+        <div id="acShopFields" class="sm:col-span-2 hidden grid sm:grid-cols-2 gap-2.5">
+          <input placeholder="دکان کا نام" id="asName" class="border rounded-xl p-3 sm:col-span-2">
+          <input placeholder="مالک کا نام" id="asOwner" class="border rounded-xl p-3">
+          <input placeholder="موبائل / WhatsApp 03XXXXXXXXX" id="asPhone" class="border rounded-xl p-3 ltr">
+          <select id="asCat" class="border rounded-xl p-3 sm:col-span-2">
+            <option value="Solar & UPS">سولر اور الیکٹریکل اسٹور</option>
+            <option value="Plumber">سینٹری و پلمبنگ اسٹور</option>
+            <option value="Electrician">الیکٹرک و ہارڈویئر اسٹور</option>
+            <option value="AC & Fridge">اے سی و فریج اسپیئر پارٹس</option>
+            <option value="Carpenter">فرنیچر اسٹور</option>
+            <option value="Mason">بلڈنگ میٹریل اسٹور</option>
+          </select>
+          <input placeholder="ضلع" id="asDist" class="border rounded-xl p-3">
+          <input placeholder="مکمل پتہ / بازار" id="asArea" class="border rounded-xl p-3">
+        </div>
+
+        <button type="submit" class="sm:col-span-2 bg-[#0F3D2E] text-white rounded-xl p-3 font-bold">محفوظ کریں</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- موڈل: QR / ID کارڈ اسکینر -->
+  <div id="scanModal" class="modal fixed inset-0 z-50 bg-black/60 items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-md shadow-2xl space-y-3 text-sm">
+      <div class="flex justify-between items-center border-b pb-2">
+        <b class="text-base text-[#0F3D2E]">📷 ID کارڈ / QR اسکینر</b>
+        <button onclick="stopScanner();hideModal('scanModal')" class="text-2xl text-slate-400">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600">پاکستانی شناختی کارڈ، ApnaMistri ID کارڈ یا WhatsApp QR اسکین کریں — ڈیٹا خودبخود اپ ڈیٹ ہو جائے گا۔</p>
+      <div id="reader"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="startCameraScanner()" class="bg-[#0F3D2E] text-white rounded-xl py-2.5 font-bold text-xs">کیمرہ آن کریں</button>
+        <button onclick="stopScanner()" class="bg-slate-200 text-slate-800 rounded-xl py-2.5 font-bold text-xs">کیمرہ بند کریں</button>
+      </div>
+      <label class="block bg-amber-100 text-amber-950 border border-amber-300 rounded-xl p-2.5 text-center font-bold text-xs cursor-pointer">
+        🖼️ ID کارڈ / QR کی تصویر اپلوڈ کریں
+        <input id="qrFileInput" type="file" accept="image/*" class="hidden" onchange="scanQRFile(event)">
+      </label>
+      <div class="border-t pt-2 space-y-1.5">
+        <p class="text-[11px] text-slate-500">یا CNIC نمبر / QR ٹیکسٹ دستی طور پر درج کریں:</p>
+        <div class="flex gap-2">
+          <input id="manualScanInput" placeholder="مثلاً 35202-1234567-1 یا APNAMISTRI_ID|..." class="flex-1 border rounded-xl px-3 py-2 text-xs ltr">
+          <button onclick="processManualScan()" class="bg-emerald-600 text-white px-3 rounded-xl font-bold text-xs">اپ ڈیٹ کریں</button>
+        </div>
+      </div>
+      <p id="scanStatus" class="text-xs font-bold text-emerald-700"></p>
+    </div>
+  </div>
+
+  <!-- موڈل: Karigar Digital ID Card -->
+  <div id="idCardModal" class="modal fixed inset-0 z-50 bg-black/60 items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-lg shadow-2xl space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <b class="text-base text-[#0F3D2E]">🪪 ApnaMistri Karigar ID Card</b>
+        <button onclick="hideModal('idCardModal')" class="text-2xl text-slate-400">&times;</button>
+      </div>
+      <div id="idCardPrintArea" class="id-card-print p-4">
+        <div class="bg-[#0F3D2E] text-white -m-4 mb-3 p-3 flex justify-between items-center">
+          <div>
+            <b class="text-base block">ApnaMistri — پنجاب کاریگر</b>
+            <span class="text-[10px] text-amber-300">Karigar Digital ID Card • زیرو کمیشن</span>
+          </div>
+          <span class="text-[10px] bg-amber-500 text-slate-950 px-2 py-0.5 rounded font-bold">PUNJAB 🇵🇰</span>
+        </div>
+        <div id="idCardBody" class="grid grid-cols-3 gap-3 items-center"></div>
+        <div class="mt-3 pt-2 border-t text-[10px] text-slate-600 flex justify-between">
+          <span>بانی و CEO: محمد سعید</span>
+          <span>mmsaeed55@yahoo.com</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="window.print()" class="bg-[#0F3D2E] text-white rounded-xl py-2.5 font-bold text-xs">🖨️ ID کارڈ پرنٹ کریں</button>
+        <button onclick="hideModal('idCardModal')" class="bg-slate-200 text-slate-800 rounded-xl py-2.5 font-bold text-xs">بند کریں</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- موڈل: عوامی کاریگر رجسٹریشن -->
+  <div id="regModal" class="modal fixed inset-0 z-50 bg-black/60 items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-lg shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-2 mb-3">
+        <b class="text-base text-[#0F3D2E]">کاریگر کی مفت رجسٹریشن</b>
+        <button onclick="hideModal('regModal')" class="text-2xl text-slate-400">&times;</button>
+      </div>
+      <form id="workerForm" class="grid sm:grid-cols-2 gap-2.5 text-sm" onsubmit="handleWorkerSubmit(event)">
+        <input required maxlength="60" placeholder="پورا نام" id="wName" class="border rounded-xl p-3 sm:col-span-2">
+        <input required inputmode="tel" placeholder="موبائل نمبر 03XXXXXXXXX" id="wPhone" class="border rounded-xl p-3 ltr">
+        <input inputmode="tel" placeholder="دوسرا نمبر / WhatsApp (اختیاری)" id="wAltPhone" class="border rounded-xl p-3 ltr">
+        <input placeholder="شناختی کارڈ نمبر / ID (اختیاری)" id="wCnic" class="border rounded-xl p-3 ltr sm:col-span-2">
+        <select required id="wCat" class="border rounded-xl p-3 sm:col-span-2">
+          <option value="Solar & UPS">سولر اور یو پی ایس / الیکٹریکل</option>
+          <option value="Electrician">الیکٹریشن / وائرنگ</option>
+          <option value="Plumber">پلمبر</option>
+          <option value="AC & Fridge">اے سی و فریج / واشنگ مشین</option>
+          <option value="Carpenter">کارپینٹر اور فرنیچر</option>
+          <option value="Mason">ٹھیکیدار / راج مستری</option>
+          <option value="Mechanic">آٹو / بائیک مکینک</option>
+          <option value="Welder">ویلڈر / گرل میکر</option>
+          <option value="Ceiling">سیلنگ / فال سیلنگ</option>
+        </select>
+        <input required placeholder="ضلع (مثلاً Mianwali یا Lahore)" id="wDist" class="border rounded-xl p-3">
+        <input required placeholder="شہر یا محلہ" id="wArea" class="border rounded-xl p-3">
+        <input type="number" min="0" max="60" value="2" placeholder="تجربہ (سال)" id="wExp" class="border rounded-xl p-3">
+        <select required id="wMode" class="border rounded-xl p-3">
+          <option value="صرف اپنے شہر میں">صرف اپنے شہر میں</option>
+          <option value="پنجاب کے دیگر شہروں میں (اضافی سفری خرچ الگ)">پنجاب کے دیگر شہروں میں (اضافی سفری خرچ الگ)</option>
+        </select>
+        <textarea required placeholder="کام کی مختصر تفصیل" id="wBio" class="border rounded-xl p-3 sm:col-span-2" rows="2"></textarea>
+        <label class="sm:col-span-2 text-xs flex gap-2"><input required type="checkbox" checked><span>میں اپنا فون نمبر عوامی پروفائل پر دکھانے کی اجازت دیتا ہوں (CNIC ماسکڈ رہے گا)۔</span></label>
+        <button type="submit" class="bg-[#0F3D2E] text-white rounded-xl p-3 font-bold sm:col-span-2">محفوظ کریں (CEO Approval کے بعد لائیو ہوگا)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- موڈل: عوامی دکان رجسٹریشن -->
+  <div id="shopModal" class="modal fixed inset-0 z-50 bg-black/60 items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-md shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-2 mb-3">
+        <b class="text-base text-[#0F3D2E]">دکان یا ورکشاپ رجسٹر کریں</b>
+        <button onclick="hideModal('shopModal')" class="text-2xl text-slate-400">&times;</button>
+      </div>
+      <form id="shopForm" class="space-y-2.5 text-sm" onsubmit="handleShopSubmit(event)">
+        <input required placeholder="دکان کا نام" id="sName" class="w-full border rounded-xl p-3">
+        <input required placeholder="مالک کا نام" id="sOwner" class="w-full border rounded-xl p-3">
+        <input required inputmode="tel" placeholder="WhatsApp نمبر 03XXXXXXXXX" id="sPhone" class="w-full border rounded-xl p-3 ltr">
+        <select required id="sCat" class="w-full border rounded-xl p-3">
+          <option value="Solar & UPS">سولر اور الیکٹریکل اسٹور</option>
+          <option value="Plumber">سینٹری و پلمبنگ اسٹور</option>
+          <option value="Electrician">الیکٹرک و ہارڈویئر اسٹور</option>
+          <option value="AC & Fridge">اے سی و فریج اسپیئر پارٹس</option>
+        </select>
+        <input required placeholder="ضلع" id="sDist" class="w-full border rounded-xl p-3">
+        <input required placeholder="مکمل پتہ / بازار" id="sArea" class="w-full border rounded-xl p-3">
+        <button type="submit" class="w-full bg-[#0F3D2E] text-white rounded-xl p-3 font-bold">دکان محفوظ کریں</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- موڈل: جاب درخواست -->
+  <div id="jobModal" class="modal fixed inset-0 z-50 bg-black/60 items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-md shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-2 mb-3">
+        <b class="text-base text-[#0F3D2E]">کام کی درخواست بھیجیں</b>
+        <button onclick="hideModal('jobModal')" class="text-2xl text-slate-400">&times;</button>
+      </div>
+      <form id="jobForm" class="space-y-2.5 text-sm" onsubmit="handleJobSubmit(event)">
+        <input type="hidden" id="jobWorkerId">
+        <input type="hidden" id="jobWorkerName">
+        <input type="hidden" id="jobWorkerPhone">
+        <p id="jobTargetLabel" class="text-xs font-bold text-amber-800 bg-amber-50 p-2 rounded-lg"></p>
+        <input required placeholder="آپ کا نام" id="customerName" class="w-full border rounded-xl p-3">
+        <input required inputmode="tel" placeholder="آپ کا موبائل نمبر 03XXXXXXXXX" id="customerPhone" class="w-full border rounded-xl p-3 ltr">
+        <input required placeholder="آپ کا شہر / علاقہ" id="customerArea" class="w-full border rounded-xl p-3">
+        <textarea required placeholder="کام کی تفصیل لکھیں..." id="jobDetails" class="w-full border rounded-xl p-3" rows="3"></textarea>
+        <button type="submit" class="w-full bg-emerald-600 text-white rounded-xl p-3 font-bold">درخواست محفوظ کریں اور WhatsApp کھولیں</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- موڈل: QR کوڈ -->
+  <div id="qrModal" class="modal fixed inset-0 z-50 bg-black/60 items-center justify-center p-3">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-xs text-center shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-2 mb-3">
+        <b class="text-sm text-[#0F3D2E]">WhatsApp / App QR کوڈ</b>
+        <button onclick="hideModal('qrModal')" class="text-2xl text-slate-400">&times;</button>
+      </div>
+      <p id="qrTitle" class="text-sm font-bold text-slate-800 mb-1"></p>
+      <p id="qrSub" class="text-xs text-slate-500 mb-3"></p>
+      <div id="qrcodeBox" class="flex justify-center p-3 bg-slate-50 rounded-xl border"></div>
+      <p id="qrUrl" class="text-[10px] break-all ltr bg-slate-50 p-1.5 mt-2 rounded"></p>
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <button id="qrDownload" class="bg-[#0F3D2E] text-white rounded-xl py-2 text-xs font-bold">QR ڈاؤن لوڈ</button>
+        <button id="qrCopy" class="bg-amber-600 text-white rounded-xl py-2 text-xs font-bold">لنک کاپی</button>
+      </div>
+      <a id="qrLink" href="#" target="_blank" class="mt-2 block bg-emerald-600 text-white rounded-xl py-2 text-xs font-bold">براہِ راست WhatsApp کھولیں</a>
+    </div>
+  </div>
+
+  <!-- موڈل: Owner Edit Token -->
+  <div id="editModal" class="modal fixed inset-0 z-50 bg-black/60 items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-md shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-2 mb-3">
+        <b class="text-base text-[#0F3D2E]">✏️ پروفائل میں تبدیلی (مالک)</b>
+        <button onclick="hideModal('editModal')" class="text-2xl text-slate-400">&times;</button>
+      </div>
+      <div id="editErr" class="hidden bg-red-50 text-red-700 text-xs p-2 rounded-xl mb-2"></div>
+      <form id="editForm" class="space-y-2.5 text-sm">
+        <input id="editWorkerId" type="hidden">
+        <p class="text-xs text-slate-600">صرف اصل مالک تبدیلی کر سکتا ہے۔ اپنا Edit Token درج کریں:</p>
+        <input id="editToken" required placeholder="Edit Token" class="border rounded-xl p-3 w-full ltr">
+        <button type="button" id="verifyTokenBtn" class="w-full bg-[#0F3D2E] text-white rounded-xl p-2.5 font-bold">تصدیق کریں</button>
+        <div id="editFields" class="hidden space-y-2.5 pt-3 border-t">
+          <input id="editName" class="border rounded-xl p-3 w-full" placeholder="نام">
+          <input id="editPhone" class="border rounded-xl p-3 w-full ltr" placeholder="موبائل 03XXXXXXXXX">
+          <input id="editCnic" class="border rounded-xl p-3 w-full ltr" placeholder="شناختی کارڈ نمبر / ID (اختیاری)">
+          <input id="editArea" class="border rounded-xl p-3 w-full" placeholder="شہر / محلہ">
+          <textarea id="editBio" rows="2" class="border rounded-xl p-3 w-full" placeholder="تفصیل"></textarea>
+          <button type="submit" class="w-full bg-amber-600 text-white rounded-xl p-3 font-bold">محفوظ کریں</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- موڈل: Get APP (PWA) -->
+  <div id="appModal" class="modal fixed inset-0 z-50 bg-black/60 items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-md my-auto space-y-3 text-sm">
+      <div class="flex justify-between border-b pb-3"><b class="text-lg text-[#0F3D2E]">📲 Get APP — ایپ انسٹال کریں</b><button onclick="hideModal('appModal')" class="text-2xl text-slate-400">&times;</button></div>
+      <button id="nativeInstallBtn" class="hidden w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl">📲 Install App Now</button>
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1">
+        <p class="font-bold text-emerald-900">Android Chrome:</p>
+        <p>1. Browser ke upar right menu <b>⋮</b> dabayein.</p>
+        <p>2. <b>"Install app"</b> ya <b>"Add to Home screen"</b> select karein.</p>
+        <p>3. Naam <b>ApnaMistri</b> rakh kar <b>Add / Install</b> dabayein.</p>
+      </div>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1">
+        <p class="font-bold text-amber-900">iPhone Safari:</p>
+        <p>1. Neeche <b>Share</b> (⬆️) button dabayein.</p>
+        <p>2. <b>"Add to Home Screen"</b> select karein.</p>
+        <p>3. <b>Add</b> dabayein — icon home screen par aa jayega.</p>
+      </div>
+      <button onclick="document.getElementById('downloadApp').click()" class="w-full bg-[#0F3D2E] text-white font-bold py-3 rounded-xl">⬇ HTML File ڈاؤن لوڈ کریں</button>
+    </div>
+  </div>
+
+  <!-- موڈل: AI ایجنٹ -->
+  <div id="agentModal" class="modal fixed inset-0 z-50 bg-black/60 items-center justify-center p-3">
+    <div class="bg-white rounded-2xl p-4 w-full max-w-md flex flex-col max-h-[90vh] shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-2 mb-2">
+        <b class="text-[#0F3D2E]">🤖 AI جاب ایجنٹ (اردو / English)</b>
+        <div class="flex gap-2 items-center">
+          <button id="agentVoiceBtn" class="text-xs bg-slate-100 border rounded-lg px-2 py-1">🔊 آواز: اردو</button>
+          <button onclick="hideModal('agentModal')" class="text-2xl text-slate-400">&times;</button>
+        </div>
+      </div>
+      <div id="agentLog" class="flex-1 overflow-y-auto space-y-2 bg-slate-50 border rounded-xl p-3 text-sm min-h-[220px] max-h-[45vh]"></div>
+      <div id="agentQuick" class="flex flex-wrap gap-1.5 mt-2 text-xs"></div>
+      <div class="flex gap-2 mt-2">
+        <input id="agentInput" placeholder="جواب لکھیں..." class="flex-1 border rounded-xl px-3 py-2 text-sm">
+        <button id="agentSendBtn" class="bg-amber-600 text-white font-bold px-4 rounded-xl text-sm">بھیجیں</button>
+      </div>
+      <p class="text-[10px] text-slate-500 mt-2">ایجنٹ صرف کام، علاقہ، وقت اور موبائل نمبر پوچھتا ہے۔ CNIC، OTP یا بینک تفصیلات کبھی نہ دیں۔</p>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const DB_KEY = "apna_mistri_db_v12_full";
+    const PIN_KEY = "apna_mistri_ceo_pin";
+    const CATS = [
+      { key: "Solar & UPS", ur: "سولر، یو پی ایس و الیکٹریکل", icon: "☀️" },
+      { key: "Electrician", ur: "الیکٹریشن / وائرنگ", icon: "⚡" },
+      { key: "Plumber", ur: "پلمبر", icon: "🔧" },
+      { key: "AC & Fridge", ur: "اے سی و فریج / واشنگ مشین", icon: "❄️" },
+      { key: "Carpenter", ur: "کارپینٹر و فرنیچر", icon: "🪚" },
+      { key: "Mason", ur: "ٹھیکیدار / راج مستری", icon: "🧱" },
+      { key: "Mechanic", ur: "آٹو / بائیک مکینک", icon: "🚗" },
+      { key: "Welder", ur: "ویلڈر / گرل میکر", icon: "🛠️" },
+      { key: "Ceiling", ur: "سیلنگ / فال سیلنگ", icon: "🏠" }
+    ];
+
+    /* صرف محمد شفیق کا اصل ریکارڈ — کوئی ڈمی/فرضی کارڈ نہیں */
+    const defaultData = {
+      workers: [
+        {
+          id: 'w-shafiq-5528',
+          name: 'محمد شفیق (Muhammad Shafiq)',
+          role: 'فیچرڈ پارٹنر • الیکٹریکل و سولر لیڈ',
+          phone: '03035528796',
+          altPhone: '03326036238',
+          whatsapp: '923035528796',
+          waHandle: 'muhammadshafiq5528',
+          cnic: '',
+          cat: 'Solar & UPS',
+          dist: 'Mianwali',
+          area: 'میانوالی (مین علاقہ) — اسپیشل آفر پر پورا پنجاب',
+          bio: 'الیکٹریکل وائرنگ، کمرشل و گھریلو سولر انسٹالیشن، بیٹری چارجنگ سسٹم اور سامان کی فراہمی۔ اسپیشل پروجیکٹ یا بڑی آفر کے لیے پورے پنجاب میں دستیاب (سفری و اضافی اخراجات الگ ہوں گے)۔',
+          mode: 'میانوالی + پورا پنجاب (سفری خرچہ الگ)',
+          exp: 10,
+          featured: true,
+          status: 'APPROVED',
+          qrVerified: false,
+          editToken: 'SHAFIQ-5528-TOKEN',
+          createdAt: Date.now() - 100000
+        }
+      ],
+      shops: [],
+      jobs: []
+    };
+
+    let db = null;
+    let tab = 'workers';
+    let highlightId = null;
+    let qrCurrent = '';
+    let voiceLang = 'ur';
+    let lang = 'ur';
+    let deferredPrompt = null;
+    let html5Scanner = null;
+    let scannerRunning = false;
+    let isAdmin = false;
+
+    function safe(fn, fallback) {
+      try { return fn(); } catch (e) { console.warn(e); return fallback; }
+    }
+    function getAdminPin() {
+      return safe(() => localStorage.getItem(PIN_KEY), null) || '5528';
+    }
+    function normalizePhone(v) {
+      const s = String(v || '').replace(/[\s\-()]/g, '');
+      const m = s.match(/^(?:\+92|92|0)?(3\d{9})$/);
+      return m ? '0' + m[1] : null;
+    }
+    function toWa(phone) {
+      const p = normalizePhone(phone);
+      return p ? '92' + p.slice(1) : null;
+    }
+    function cleanCnic(v) {
+      return String(v || '').replace(/[^\d]/g, '');
+    }
+    function maskCnic(v) {
+      const d = cleanCnic(v);
+      if (!d) return '';
+      if (d.length >= 13) return d.slice(0, 5) + '-*******-' + d.slice(-1);
+      if (d.length > 4) return d.slice(0, 2) + '****' + d.slice(-2);
+      return '****';
+    }
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+    function makeToken() {
+      return 'AM-' + Math.random().toString(36).slice(2, 8).toUpperCase() + '-' + Date.now().toString(36).toUpperCase();
+    }
+    function makeTicket() {
+      return 'JOB-' + Math.floor(100 + Math.random() * 900);
+    }
+    function catLabel(k) {
+      const c = CATS.find(x => x.key === k);
+      return c ? c.ur + ' (' + c.key + ')' : k;
+    }
+    function catIcon(k) {
+      const c = CATS.find(x => x.key === k);
+      return c ? c.icon : '🛠️';
+    }
+
+    function loadDB() {
+      const saved = safe(() => JSON.parse(localStorage.getItem(DB_KEY) || 'null'), null);
+      if (saved && Array.isArray(saved.workers) && Array.isArray(saved.shops) && Array.isArray(saved.jobs)) {
+        db = saved;
+        const dummyIds = ['w-ceo-saeed', 'w1', 'w2', 'w3'];
+        const dummyPhones = ['03001234567', '03121234568', '03331234569', '03019876543'];
+        db.workers = db.workers.filter(w => !dummyIds.includes(w.id) && !(dummyPhones.includes(w.phone) && w.id !== 'w-shafiq-5528'));
+        db.shops = db.shops.filter(s => s.id !== 's1');
+        if (!db.workers.some(w => w.id === 'w-shafiq-5528')) {
+          db.workers.unshift(JSON.parse(JSON.stringify(defaultData.workers[0])));
+        }
+        db.workers.forEach(w => { if (!w.status) w.status = 'APPROVED'; });
+        saveDB(false);
+        return;
+      }
+      db = JSON.parse(JSON.stringify(defaultData));
+      saveDB(false);
+    }
+    function saveDB(rerender = true) {
+      safe(() => localStorage.setItem(DB_KEY, JSON.stringify(db)));
+      if (rerender) renderData();
+    }
+
+    function showModal(id) { const el = $(id); if (el) el.classList.add('open'); }
+    function hideModal(id) { const el = $(id); if (el) el.classList.remove('open'); }
+    document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) hideModal(m.id); }));
+
+    function scrollToHistory() {
+      const el = $('historySection');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /* ---------- CEO MASTER CONTROL ---------- */
+    function openAdminModal() {
+      $('adminErr').classList.add('hidden');
+      $('adminPinInput').value = '';
+      if (isAdmin) {
+        $('adminLoginBox').classList.add('hidden');
+        $('adminPanelBox').classList.remove('hidden');
+      } else {
+        $('adminLoginBox').classList.remove('hidden');
+        $('adminPanelBox').classList.add('hidden');
+      }
+      showModal('adminModal');
+    }
+    function verifyAdminPin() {
+      const val = $('adminPinInput').value.trim();
+      if (val === getAdminPin()) {
+        isAdmin = true;
+        $('adminErr').classList.add('hidden');
+        $('adminLoginBox').classList.add('hidden');
+        $('adminPanelBox').classList.remove('hidden');
+        $('adminBanner').classList.remove('hidden');
+        $('adminBanner').classList.add('flex');
+        $('ceoBtn').textContent = '🔓 CEO Active';
+        renderData();
+      } else {
+        $('adminErr').textContent = '❌ غلط PIN۔ صرف CEO محمد سعید ہی رسائی رکھتے ہیں۔';
+        $('adminErr').classList.remove('hidden');
+      }
+    }
+    function logoutAdmin() {
+      isAdmin = false;
+      $('adminBanner').classList.add('hidden');
+      $('adminBanner').classList.remove('flex');
+      $('ceoBtn').textContent = '🔐 CEO Control';
+      hideModal('adminModal');
+      renderData();
+    }
+    function changeAdminPin() {
+      const np = $('newPinInput').value.trim();
+      if (!/^\d{4,8}$/.test(np)) return alert('PIN 4 سے 8 ہندسوں کا ہونا چاہیے۔');
+      localStorage.setItem(PIN_KEY, np);
+      $('newPinInput').value = '';
+      alert('✅ CEO PIN تبدیل ہو گیا۔');
+    }
+
+    function openAddCardModal(type, id) {
+      if (!isAdmin) return alert('صرف CEO Master Mode میں کارڈ شامل/ایڈٹ کر سکتا ہے۔');
+      const isEdit = Boolean(id);
+      $('cardModalTitle').textContent = isEdit ? (type === 'worker' ? '✏️ کاریگر کارڈ ایڈٹ کریں' : '✏️ دکان کارڈ ایڈٹ کریں') : (type === 'worker' ? '➕ نیا کاریگر کارڈ شامل کریں' : '➕ نئی دکان کارڈ شامل کریں');
+      $('acType').value = type;
+      $('acId').value = id || '';
+      $('adminCardForm').reset();
+
+      if (type === 'worker') {
+        $('acWorkerFields').classList.remove('hidden');
+        $('acShopFields').classList.add('hidden');
+        $('acName').required = true; $('acPhone').required = true; $('acCat').required = true; $('acDist').required = true; $('acArea').required = true; $('acBio').required = true;
+        if (isEdit) {
+          const w = db.workers.find(x => x.id === id);
+          if (!w) return;
+          $('acName').value = w.name || '';
+          $('acRole').value = w.role || '';
+          $('acPhone').value = w.phone || '';
+          $('acAltPhone').value = w.altPhone || '';
+          $('acWhatsapp').value = w.whatsapp || '';
+          $('acCnic').value = w.cnic || '';
+          $('acCat').value = w.cat || 'Solar & UPS';
+          $('acDist').value = w.dist || '';
+          $('acArea').value = w.area || '';
+          $('acExp').value = w.exp || 1;
+          $('acMode').value = w.mode || 'صرف اپنے شہر میں';
+          $('acBio').value = w.bio || '';
+          $('acFeatured').checked = Boolean(w.featured);
+        }
+      } else {
+        $('acWorkerFields').classList.add('hidden');
+        $('acShopFields').classList.remove('hidden');
+        $('acName').required = false; $('acPhone').required = false; $('acCat').required = false; $('acDist').required = false; $('acArea').required = false; $('acBio').required = false;
+        if (isEdit) {
+          const s = db.shops.find(x => x.id === id);
+          if (!s) return;
+          $('asName').value = s.name || '';
+          $('asOwner').value = s.owner || '';
+          $('asPhone').value = s.phone || '';
+          $('asCat').value = s.cat || 'Solar & UPS';
+          $('asDist').value = s.dist || '';
+          $('asArea').value = s.area || '';
+        }
+      }
+      showModal('cardModal');
+    }
+
+    function handleAdminCardSubmit(e) {
+      e.preventDefault();
+      if (!isAdmin) return;
+      const type = $('acType').value;
+      const id = $('acId').value;
+
+      if (type === 'worker') {
+        const phone = normalizePhone($('acPhone').value);
+        if (!phone) return alert('درست موبائل نمبر 03XXXXXXXXX درج کریں۔');
+        const altRaw = $('acAltPhone').value.trim();
+        const altPhone = altRaw ? normalizePhone(altRaw) : '';
+        if (altRaw && !altPhone) return alert('دوسرا نمبر درست نہیں۔');
+        const waRaw = $('acWhatsapp').value.trim();
+        const whatsapp = waRaw ? (waRaw.startsWith('92') ? waRaw : toWa(waRaw)) : toWa(altPhone || phone);
+
+        if (id) {
+          const w = db.workers.find(x => x.id === id);
+          if (!w) return;
+          Object.assign(w, {
+            name: $('acName').value.trim(),
+            role: $('acRole').value.trim(),
+            phone, altPhone, whatsapp,
+            cnic: cleanCnic($('acCnic').valu
