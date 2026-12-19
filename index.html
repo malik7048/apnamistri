@@ -789,4 +789,921 @@
             name: $('acName').value.trim(),
             role: $('acRole').value.trim(),
             phone, altPhone, whatsapp,
-            cnic: cleanCnic($('acCnic').valu
+            cnic: cleanCnic($('acCnic').value),
+            cat: $('acCat').value,
+            dist: $('acDist').value.trim(),
+            area: $('acArea').value.trim(),
+            exp: Number($('acExp').value) || 0,
+            mode: $('acMode').value,
+            bio: $('acBio').value.trim(),
+            featured: $('acFeatured').checked
+          });
+        } else {
+          db.workers.unshift({
+            id: 'w-' + Date.now(),
+            name: $('acName').value.trim(),
+            role: $('acRole').value.trim(),
+            phone, altPhone, whatsapp,
+            cnic: cleanCnic($('acCnic').value),
+            cat: $('acCat').value,
+            dist: $('acDist').value.trim(),
+            area: $('acArea').value.trim(),
+            exp: Number($('acExp').value) || 0,
+            mode: $('acMode').value,
+            bio: $('acBio').value.trim(),
+            featured: $('acFeatured').checked,
+            status: 'APPROVED',
+            qrVerified: false,
+            editToken: makeToken(),
+            createdAt: Date.now()
+          });
+        }
+      } else {
+        const shopName = $('asName').value.trim();
+        const owner = $('asOwner').value.trim();
+        const phone = normalizePhone($('asPhone').value);
+        const dist = $('asDist').value.trim();
+        const area = $('asArea').value.trim();
+        if (!shopName || !owner || !phone || !dist || !area) return alert('دکان کے تمام ضروری خانے بھریں۔');
+        if (id) {
+          const s = db.shops.find(x => x.id === id);
+          if (!s) return;
+          Object.assign(s, { name: shopName, owner, phone, cat: $('asCat').value, dist, area });
+        } else {
+          db.shops.unshift({
+            id: 's-' + Date.now(),
+            name: shopName, owner, phone,
+            cat: $('asCat').value, dist, area,
+            status: 'APPROVED',
+            createdAt: Date.now()
+          });
+        }
+      }
+
+      saveDB();
+      hideModal('cardModal');
+      alert('✅ CEO Master Control: کارڈ محفوظ ہو گیا۔');
+    }
+
+    function deleteWorker(id) {
+      if (!isAdmin) return;
+      const w = db.workers.find(x => x.id === id);
+      if (!w) return;
+      const msg = w.id === 'w-shafiq-5528' ? 'یہ فیچرڈ پارٹنر (محمد شفیق) کا کارڈ ہے۔ کیا واقعی ڈیلیٹ کرنا ہے؟' : `کیا آپ واقعی "${w.name}" کا کارڈ ڈیلیٹ کرنا چاہتے ہیں؟`;
+      if (!confirm(msg)) return;
+      db.workers = db.workers.filter(x => x.id !== id);
+      saveDB();
+    }
+
+    function deleteShop(id) {
+      if (!isAdmin) return;
+      const s = db.shops.find(x => x.id === id);
+      if (!s) return;
+      if (!confirm(`کیا آپ واقعی دکان "${s.name}" ڈیلیٹ کرنا چاہتے ہیں؟`)) return;
+      db.shops = db.shops.filter(x => x.id !== id);
+      saveDB();
+    }
+
+    function toggleWorkerStatus(id) {
+      if (!isAdmin) return;
+      const w = db.workers.find(x => x.id === id);
+      if (!w) return;
+      w.status = (w.status === 'APPROVED') ? 'PENDING' : 'APPROVED';
+      saveDB();
+    }
+
+    function toggleWorkerFeatured(id) {
+      if (!isAdmin) return;
+      const w = db.workers.find(x => x.id === id);
+      if (!w) return;
+      w.featured = !w.featured;
+      saveDB();
+    }
+
+    /* ---------- VOICE / TTS ---------- */
+    function speakText(text, langOverride) {
+      safe(() => {
+        if (!('speechSynthesis' in window)) return;
+        const useLang = langOverride || voiceLang;
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = useLang === 'ur' ? 'ur-PK' : 'en-US';
+        u.rate = 0.95;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+      });
+    }
+    $('agentVoiceBtn').onclick = () => {
+      voiceLang = voiceLang === 'ur' ? 'en' : 'ur';
+      $('agentVoiceBtn').textContent = voiceLang === 'ur' ? '🔊 آواز: اردو' : '🔊 Voice: English';
+    };
+
+    /* ---------- PWA / GET APP ---------- */
+    safe(() => {
+      const manifest = {
+        name: 'ApnaMistri — پنجاب کاریگر',
+        short_name: 'ApnaMistri',
+        start_url: location.href.split('#')[0],
+        display: 'standalone',
+        background_color: '#f8FBF9',
+        theme_color: '#0F3D2E',
+        icons: [{
+          src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#0F3D2E"/><circle cx="64" cy="64" r="46" fill="#14533F" stroke="#D97706" stroke-width="4"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" fill="#F8FAF9" font-family="Arial" font-weight="700" font-size="40">AM</text></svg>'),
+          sizes: '128x128', type: 'image/svg+xml', purpose: 'any'
+        }]
+      };
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
+      document.head.appendChild(link);
+    });
+
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      $('nativeInstallBtn').classList.remove('hidden');
+    });
+    $('getAppBtn').onclick = () => showModal('appModal');
+    $('nativeInstallBtn').onclick = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      $('nativeInstallBtn').classList.add('hidden');
+      hideModal('appModal');
+    };
+
+    /* ---------- RENDER CATEGORIES ---------- */
+    function renderCategories() {
+      $('catGrid').innerHTML = CATS.map(c => `
+        <button data-cat="${esc(c.key)}" class="bg-white hover:border-emerald-700 border border-slate-200 rounded-2xl p-3 text-right flex items-center gap-2 shadow-sm">
+          <span class="text-2xl">${c.icon}</span>
+          <span><b class="text-xs block">${esc(c.ur)}</b><small class="text-[10px] text-slate-500">${esc(c.key)}</small></span>
+        </button>`).join('');
+      $('catGrid').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => quickCategory(b.dataset.cat));
+    }
+    function quickCategory(key) {
+      $('filterCat').value = key;
+      switchTab('workers');
+      renderData();
+      $('workersGrid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    /* ---------- TABS ---------- */
+    function switchTab(next) {
+      tab = next;
+      $('tabWBtn').className = next === 'workers' ? 'tab-active rounded-lg px-4 py-2 text-sm font-bold' : 'text-slate-600 rounded-lg px-4 py-2 text-sm font-bold';
+      $('tabSBtn').className = next === 'shops' ? 'tab-active rounded-lg px-4 py-2 text-sm font-bold' : 'text-slate-600 rounded-lg px-4 py-2 text-sm font-bold';
+      $('workersGrid').className = next === 'workers' ? 'grid sm:grid-cols-2 lg:grid-cols-3 gap-4' : 'hidden grid sm:grid-cols-2 lg:grid-cols-3 gap-4';
+      $('shopsGrid').className = next === 'shops' ? 'grid sm:grid-cols-2 lg:grid-cols-3 gap-4' : 'hidden grid sm:grid-cols-2 lg:grid-cols-3 gap-4';
+      renderData();
+    }
+
+    /* ---------- RENDER DATA ---------- */
+    function renderData() {
+      const d = $('filterDist').value;
+      const c = $('filterCat').value;
+      const q = $('filterSearch').value.trim().toLowerCase();
+
+      const fw = db.workers
+        .filter(w => {
+          if (!isAdmin && w.status === 'PENDING') return false;
+          return (!d || w.dist === d || (w.featured && d !== '')) &&
+            (!c || w.cat === c) &&
+            (!q || (w.name + ' ' + w.area + ' ' + (w.bio || '') + ' ' + w.cat + ' ' + (w.cnic || '') + ' ' + w.phone).toLowerCase().includes(q));
+        })
+        .sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+
+      const fs = db.shops.filter(shop =>
+        (!d || shop.dist === d) &&
+        (!c || shop.cat === c) &&
+        (!q || (shop.name + ' ' + shop.area + ' ' + shop.owner + ' ' + shop.phone).toLowerCase().includes(q))
+      );
+
+      $('countWorkers').textContent = db.workers.length;
+      $('countShops').textContent = db.shops.length;
+      $('countJobs').textContent = db.jobs.length;
+      $('resultCount').textContent = tab === 'workers' ? `${fw.length} کاریگر ملے` : `${fs.length} دکانیں ملیں`;
+
+      $('workersGrid').innerHTML = fw.map(w => {
+        const waNum = w.whatsapp || toWa(w.phone);
+        const waMsg = encodeURIComponent('السلام علیکم ' + w.name + '، میں نے ApnaMistri ویب سائٹ سے آپ کا رابطہ دیکھا ہے۔ مجھے کام کے سلسلے میں بات کرنی ہے۔');
+        const waUrl = `https://wa.me/${waNum}?text=${waMsg}`;
+        const pending = w.status === 'PENDING';
+        return `
+        <article id="card-${esc(w.id)}" class="bg-white rounded-2xl ${w.featured ? 'featured-card shadow-md' : (pending ? 'pending-card' : 'border border-slate-200 shadow-sm')} p-4 flex flex-col justify-between ${highlightId === w.id ? 'card-highlight' : ''}">
+          <div>
+            <div class="flex justify-between items-start gap-2">
+              <b class="text-slate-900 text-base">${esc(w.name)}</b>
+              <div class="flex flex-col gap-1 items-end">
+                <span class="text-[10px] shrink-0 ${w.featured ? 'bg-amber-500 text-white' : 'bg-emerald-100 text-emerald-800'} px-2 py-0.5 rounded-full font-bold">${w.featured ? '⭐ فیچرڈ پارٹنر' : '100% مفت'}</span>
+                ${pending ? `<span class="text-[10px] bg-slate-200 text-slate-800 px-2 py-0.5 rounded-full font-bold">⏳ CEO Approval Pending</span>` : ''}
+              </div>
+            </div>
+            ${w.role ? `<p class="text-[11px] text-amber-800 font-bold mt-0.5">${esc(w.role)}</p>` : ''}
+            <p class="text-xs text-[#0F3D2E] font-bold mt-1">${esc(catLabel(w.cat))}</p>
+            <p class="text-xs text-slate-600 mt-1">📍 ${esc(w.area)} (${esc(w.dist)})</p>
+            ${w.exp ? `<p class="text-[11px] text-slate-500">تجربہ: ${esc(w.exp)} سال</p>` : ''}
+            ${w.cnic ? `<p class="text-[11px] text-slate-600 ltr" dir="ltr">🪪 ID: ${esc(maskCnic(w.cnic))}</p>` : ''}
+            ${w.qrVerified ? `<span class="inline-block mt-1 text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">✅ QR Verified / Updated</span>` : ''}
+            ${w.mode ? `<span class="inline-block mt-1.5 text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-semibold">🚗 ${esc(w.mode)}</span>` : ''}
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">${esc(w.bio)}</p>
+            <p class="text-xs text-slate-500 mt-1 ltr num-lock" dir="ltr">📞 ${esc(w.phone)}</p>
+          </div>
+          <div class="mt-4 pt-3 border-t space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <a class="bg-emerald-600 hover:bg-emerald-500 text-white text-center rounded-xl py-2 text-xs font-bold" href="${waUrl}" target="_blank" rel="noopener">WhatsApp</a>
+              <a class="bg-[#0F3D2E] hover:bg-emerald-900 text-white text-center rounded-xl py-2 text-xs font-bold num-lock" href="tel:${esc(w.phone)}">کال (${esc(w.phone)})</a>
+            </div>
+            ${w.altPhone ? `<a class="block bg-slate-100 hover:bg-slate-200 text-slate-800 text-center rounded-xl py-1.5 text-[11px] font-bold num-lock" href="tel:${esc(w.altPhone)}">دوسرا نمبر: ${esc(w.altPhone)}</a>` : ''}
+            <div class="grid grid-cols-2 gap-2">
+              <button data-job="${esc(w.id)}" class="bg-amber-600 hover:bg-amber-500 text-white rounded-xl py-1.5 text-[11px] font-bold">کام کی درخواست</button>
+              <button data-qr="${esc(w.id)}" class="border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl py-1.5 text-[11px] font-bold">WhatsApp QR</button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 pt-1">
+              <button data-idcard="${esc(w.id)}" class="bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-xl py-1.5 text-[11px] font-bold">🪪 ID Card</button>
+              <button data-speak="${esc(w.id)}" class="bg-indigo-50 text-indigo-800 rounded-xl py-1.5 text-[11px] font-bold">🔊 سنیں</button>
+              <button data-edit="${esc(w.id)}" class="bg-slate-50 border text-slate-600 rounded-xl py-1.5 text-[11px] font-bold">✏️ مالک</button>
+            </div>
+            ${isAdmin ? `
+            <div class="bg-amber-50 border border-amber-300 rounded-xl p-2 grid grid-cols-4 gap-1 text-[11px]">
+              <button data-admin-edit="${esc(w.id)}" class="bg-slate-800 text-white rounded-lg py-1.5 font-bold">✏️ ایڈٹ</button>
+              <button data-admin-status="${esc(w.id)}" class="bg-emerald-700 text-white rounded-lg py-1.5 font-bold">${pending ? '✅ اپروو' : '⏳ پینڈنگ'}</button>
+              <button data-admin-feature="${esc(w.id)}" class="bg-amber-600 text-white rounded-lg py-1.5 font-bold">${w.featured ? '⭐ ہٹائیں' : '⭐ فیچر'}</button>
+              <button data-admin-del="${esc(w.id)}" class="bg-red-600 text-white rounded-lg py-1.5 font-bold">🗑️ ڈیلیٹ</button>
+            </div>` : ''}
+          </div>
+        </article>`;
+      }).join('') || '<p class="col-span-full text-center text-slate-500 py-8 bg-white rounded-2xl border">اس فلٹر پر کوئی کاریگر نہیں ملا۔</p>';
+
+      $('shopsGrid').innerHTML = fs.map(shop => {
+        const waNum = toWa(shop.phone) || shop.phone;
+        return `
+        <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <b class="text-slate-900 block">${esc(shop.name)}</b>
+            <p class="text-xs text-[#0F3D2E] font-bold mt-0.5">${esc(catLabel(shop.cat))}</p>
+            <p class="text-xs text-slate-600">مالک: ${esc(shop.owner)}</p>
+            <p class="text-xs text-slate-500 mt-1">📍 ${esc(shop.area)}، ${esc(shop.dist)}</p>
+            <p class="text-xs text-slate-500 ltr num-lock" dir="ltr">📞 ${esc(shop.phone)}</p>
+          </div>
+          <div class="space-y-2 mt-4 pt-3 border-t">
+            <div class="grid grid-cols-2 gap-2">
+              <a class="bg-emerald-600 text-white text-center rounded-xl py-2 text-xs font-bold" href="https://wa.me/${waNum}" target="_blank" rel="noopener">WhatsApp</a>
+              <a class="bg-[#0F3D2E] text-white text-center rounded-xl py-2 text-xs font-bold num-lock" href="tel:${esc(shop.phone)}">کال کریں</a>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-shopqr="${esc(shop.id)}" class="bg-amber-100 text-amber-900 rounded-xl py-1.5 text-[11px] font-bold">📱 Shop QR</button>
+              <button data-shopspeak="${esc(shop.id)}" class="bg-indigo-50 text-indigo-800 rounded-xl py-1.5 text-[11px] font-bold">🔊 سنیں</button>
+            </div>
+            ${isAdmin ? `
+            <div class="bg-amber-50 border border-amber-300 rounded-xl p-2 grid grid-cols-2 gap-1 text-[11px]">
+              <button data-shop-edit="${esc(shop.id)}" class="bg-slate-800 text-white rounded-lg py-1.5 font-bold">✏️ ایڈٹ</button>
+              <button data-shop-del="${esc(shop.id)}" class="bg-red-600 text-white rounded-lg py-1.5 font-bold">🗑️ ڈیلیٹ</button>
+            </div>` : ''}
+          </div>
+        </article>`;
+      }).join('') || '<p class="col-span-full text-center text-slate-500 py-8 bg-white rounded-2xl border">ابھی کوئی دکان رجسٹر نہیں ہوئی۔ اوپر "+ دکاندار رجسٹر" سے اپنی دکان شامل کریں۔</p>';
+
+      $('workersGrid').querySelectorAll('[data-job]').forEach(b => b.onclick = () => openJobModal(b.dataset.job));
+      $('workersGrid').querySelectorAll('[data-qr]').forEach(b => b.onclick = () => openWorkerQR(b.dataset.qr));
+      $('workersGrid').querySelectorAll('[data-idcard]').forEach(b => b.onclick = () => openIdCard(b.dataset.idcard));
+      $('workersGrid').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openEditModal(b.dataset.edit));
+      $('workersGrid').querySelectorAll('[data-admin-edit]').forEach(b => b.onclick = () => openAddCardModal('worker', b.dataset.adminEdit));
+      $('workersGrid').querySelectorAll('[data-admin-status]').forEach(b => b.onclick = () => toggleWorkerStatus(b.dataset.adminStatus));
+      $('workersGrid').querySelectorAll('[data-admin-feature]').forEach(b => b.onclick = () => toggleWorkerFeatured(b.dataset.adminFeature));
+      $('workersGrid').querySelectorAll('[data-admin-del]').forEach(b => b.onclick = () => deleteWorker(b.dataset.adminDel));
+      $('workersGrid').querySelectorAll('[data-speak]').forEach(b => b.onclick = () => {
+        const w = db.workers.find(x => x.id === b.dataset.speak);
+        if (!w) return;
+        const txt = voiceLang === 'ur'
+          ? `${w.name}۔ کام: ${catLabel(w.cat)}۔ علاقہ: ${w.area}، ${w.dist}۔ موبائل: ${w.phone.split('').join(' ')}۔`
+          : `Worker ${w.name}. Trade ${w.cat}. Area ${w.area}, ${w.dist}. Phone ${w.phone}.`;
+        speakText(txt);
+      });
+
+      $('shopsGrid').querySelectorAll('[data-shopqr]').forEach(b => b.onclick = () => {
+        const s = db.shops.find(x => x.id === b.dataset.shopqr);
+        if (s) openQR(s.name, s.phone, '');
+      });
+      $('shopsGrid').querySelectorAll('[data-shopspeak]').forEach(b => b.onclick = () => {
+        const s = db.shops.find(x => x.id === b.dataset.shopspeak);
+        if (s) speakText(`دکان ${s.name}۔ مالک ${s.owner}۔ پتہ ${s.area}، ${s.dist}۔`);
+      });
+      $('shopsGrid').querySelectorAll('[data-shop-edit]').forEach(b => b.onclick = () => openAddCardModal('shop', b.dataset.shopEdit));
+      $('shopsGrid').querySelectorAll('[data-shop-del]').forEach(b => b.onclick = () => deleteShop(b.dataset.shopDel));
+
+      renderJobs();
+    }
+
+    function renderJobs() {
+      $('jobsTableBody').innerHTML = db.jobs.length ? db.jobs.map(j => `
+        <tr class="border-t text-xs">
+          <td class="p-3 font-mono ltr">${esc(j.id)}</td>
+          <td class="p-3 font-bold">${esc(j.worker)}</td>
+          <td class="p-3">${esc(j.customer)}<br><span class="ltr text-slate-500 num-lock">${esc(j.phone)}</span></td>
+          <td class="p-3">${esc(j.details)}</td>
+          <td class="p-3">${esc(new Date(j.date || Date.now()).toLocaleString('ur-PK'))}</td>
+          <td class="p-3"><span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">${esc(j.status)}</span></td>
+        </tr>`).join('') : '<tr><td colspan="6" class="p-6 text-center text-slate-500">کوئی درخواست نہیں آئی</td></tr>';
+    }
+
+    /* ---------- ID CARD GENERATOR ---------- */
+    function buildIdPayload(w) {
+      const base = location.href.split('#')[0];
+      return `APNAMISTRI_ID|${w.id}|${w.name}|${w.cat}|${w.dist}|${w.phone}|${cleanCnic(w.cnic)}|${base}`;
+    }
+    function openIdCard(id) {
+      const w = db.workers.find(x => x.id === id);
+      if (!w) return;
+      const payload = buildIdPayload(w);
+      $('idCardBody').innerHTML = `
+        <div class="col-span-1 flex flex-col items-center justify-center bg-slate-50 rounded-xl p-2 border">
+          <div class="w-14 h-14 rounded-2xl bg-[#0F3D2E] text-white flex items-center justify-center text-2xl font-bold">${catIcon(w.cat)}</div>
+          <span class="text-[10px] font-bold text-[#0F3D2E] mt-1 text-center">${esc(w.dist)}</span>
+        </div>
+        <div class="col-span-2 space-y-1 text-xs">
+          <b class="text-base text-slate-900 block">${esc(w.name)}</b>
+          <p class="text-[#0F3D2E] font-bold">${esc(catLabel(w.cat))}</p>
+          <p class="text-slate-600">📍 ${esc(w.area)}، ${esc(w.dist)}</p>
+          <p class="text-slate-600 ltr num-lock" dir="ltr">📞 ${esc(w.phone)} ${w.altPhone ? '/ ' + esc(w.altPhone) : ''}</p>
+          <p class="text-slate-600 ltr" dir="ltr">🪪 CNIC/ID: ${w.cnic ? esc(maskCnic(w.cnic)) : 'Not provided'}</p>
+          <p class="text-[10px] text-slate-500">اسکین کریں → ڈیٹا خودبخود اپ ڈیٹ ہوگا</p>
+        </div>
+        <div class="col-span-3 flex justify-center pt-2">
+          <div id="idCardQrBox" class="p-2 bg-white border rounded-xl"></div>
+        </div>
+      `;
+      safe(() => {
+        const box = $('idCardQrBox');
+        box.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(box, { text: payload, width: 150, height: 150, colorDark: '#0F3D2E', colorLight: '#ffffff' });
+        } else {
+          box.textContent = payload;
+        }
+      });
+      showModal('idCardModal');
+    }
+
+    /* ---------- QR SCANNER + CNIC DATA UPDATE SYSTEM ---------- */
+    function openScanModal() {
+      $('scanStatus').textContent = '';
+      showModal('scanModal');
+    }
+    function startCameraScanner() {
+      if (typeof Html5Qrcode === 'undefined') {
+        $('scanStatus').textContent = 'اسکینر لائبریری لوڈ نہیں ہوئی، انٹرنیٹ چیک کریں یا تصویر اپلوڈ کریں۔';
+        return;
+      }
+      if (scannerRunning) return;
+      const qr = new Html5Qrcode('reader');
+      html5Scanner = qr;
+      qr.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        (decodedText) => {
+          stopScanner();
+          handleScannedText(decodedText);
+        },
+        () => {}
+      ).then(() => {
+        scannerRunning = true;
+        $('scanStatus').textContent = 'کیمرہ آن ہے — QR کو فریم میں رکھیں...';
+      }).catch(err => {
+        console.warn(err);
+        $('scanStatus').textContent = 'کیمرہ نہیں کھل سکا۔ اجازت دیں یا تصویر اپلوڈ کریں۔';
+      });
+    }
+    function stopScanner() {
+      if (html5Scanner && scannerRunning) {
+        safe(() => html5Scanner.stop().then(() => {
+          safe(() => html5Scanner.clear());
+          html5Scanner = null;
+          scannerRunning = false;
+        }));
+      } else {
+        scannerRunning = false;
+      }
+    }
+    function scanQRFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (typeof Html5Qrcode === 'undefined') {
+        $('scanStatus').textContent = 'اسکینر لائبریری لوڈ نہیں ہوئی۔';
+        return;
+      }
+      const qr = new Html5Qrcode('reader');
+      qr.scanFile(file, true).then(decodedText => {
+        safe(() => qr.clear());
+        handleScannedText(decodedText);
+      }).catch(() => {
+        $('scanStatus').textContent = 'اس تصویر میں QR کوڈ صاف نظر نہیں آیا۔ دوبارہ کوشش کریں۔';
+      });
+      e.target.value = '';
+    }
+    function processManualScan() {
+      const val = $('manualScanInput').value.trim();
+      if (!val) return;
+      handleScannedText(val);
+      $('manualScanInput').value = '';
+    }
+
+    function handleScannedText(rawText) {
+      const txt = String(rawText || '').trim();
+      const statusEl = $('scanStatus');
+      if (!txt) return;
+
+      /* 1) ApnaMistri Karigar ID Card payload */
+      if (txt.startsWith('APNAMISTRI_ID|') || txt.startsWith('APNAMISTRI|')) {
+        const p = txt.split('|');
+        const [, id, name, cat, dist, phone, cnic] = p;
+        let w = db.workers.find(x => x.id === id) || db.workers.find(x => normalizePhone(x.phone) === normalizePhone(phone));
+        if (w) {
+          if (name) w.name = name;
+          if (cat && CATS.some(c => c.key === cat)) w.cat = cat;
+          if (dist) w.dist = dist;
+          if (phone && normalizePhone(phone)) {
+            w.phone = normalizePhone(phone);
+            w.whatsapp = toWa(w.phone);
+          }
+          if (cnic) w.cnic = cnic;
+          w.qrVerified = true;
+          w.qrScannedAt = new Date().toISOString();
+          saveDB();
+        } else {
+          w = {
+            id: id || ('w-' + Date.now()),
+            name: name || 'New Karigar',
+            role: 'QR ID Verified Karigar',
+            phone: normalizePhone(phone) || '',
+            altPhone: '',
+            whatsapp: toWa(phone) || '',
+            cnic: cnic || '',
+            cat: CATS.some(c => c.key === cat) ? cat : 'Solar & UPS',
+            dist: dist || 'Punjab',
+            area: dist || 'Punjab',
+            bio: 'ID Card QR اسکین کے ذریعے شامل کیا گیا۔',
+            mode: 'صرف اپنے شہر میں',
+            exp: 1,
+            featured: false,
+            status: 'APPROVED',
+            qrVerified: true,
+            qrScannedAt: new Date().toISOString(),
+            editToken: makeToken(),
+            createdAt: Date.now()
+          };
+          db.workers.unshift(w);
+          saveDB();
+        }
+        finishScanSuccess(`✅ ApnaMistri ID کارڈ اسکین ہو گیا — ${w.name} کا ڈیٹا اپ ڈیٹ/ویریفائی ہو گیا۔`, w);
+        return;
+      }
+
+      /* 2) Deep link URL (#worker=...) */
+      if (txt.includes('#worker=')) {
+        const hashPart = txt.slice(txt.indexOf('#'));
+        location.hash = hashPart;
+        checkHash();
+        const w = db.workers.find(x => x.id === highlightId);
+        if (w) {
+          w.qrVerified = true;
+          w.qrScannedAt = new Date().toISOString();
+          saveDB();
+          finishScanSuccess(`✅ App Link QR اسکین ہو گیا — ${w.name} کا ریکارڈ اپ ڈیٹ ہو گیا۔`, w);
+        } else {
+          statusEl.textContent = 'QR پڑھا گیا مگر متعلقہ کاریگر نہیں ملا۔';
+        }
+        return;
+      }
+
+      /* 3) Raw CNIC / ID number ya phone number */
+      const digits = cleanCnic(txt);
+      if (digits.length >= 10) {
+        const asPhone = normalizePhone(digits);
+        const match = db.workers.find(w =>
+          (w.cnic && cleanCnic(w.cnic) === digits) ||
+          (asPhone && normalizePhone(w.phone) === asPhone)
+        );
+        if (match) {
+          if (digits.length === 13) match.cnic = digits;
+          match.qrVerified = true;
+          match.qrScannedAt = new Date().toISOString();
+          saveDB();
+          finishScanSuccess(`✅ ID/CNIC (${maskCnic(digits)}) اسکین ہو گئی — ${match.name} کا ڈیٹا اپ ڈیٹ ہو گیا۔`, match);
+          return;
+        } else {
+          if ($('wCnic')) $('wCnic').value = digits;
+          statusEl.textContent = `CNIC/ID (${maskCnic(digits)}) کسی موجودہ کاریگر سے نہیں ملا۔ رجسٹریشن فارم میں درج کر دیا گیا ہے۔`;
+          hideModal('scanModal');
+          openRegisterModal();
+          $('wCnic').value = digits;
+          return;
+        }
+      }
+
+      /* 4) WhatsApp wa.me link */
+      const waMatch = txt.match(/wa\.me\/(92\d{10})/);
+      if (waMatch) {
+        const intl = waMatch[1];
+        const local = '0' + intl.slice(2);
+        const match = db.workers.find(w => normalizePhone(w.phone) === local);
+        if (match) {
+          match.qrVerified = true;
+          match.qrScannedAt = new Date().toISOString();
+          saveDB();
+          finishScanSuccess(`✅ WhatsApp QR اسکین ہو گیا — ${match.name} کا ریکارڈ اپ ڈیٹ ہو گیا۔`, match);
+        } else {
+          safe(() => window.open(txt, '_blank'));
+          statusEl.textContent = 'WhatsApp QR کھول دیا گیا۔';
+        }
+        return;
+      }
+
+      statusEl.textContent = 'QR کا ڈیٹا سمجھ نہیں آیا: ' + txt.slice(0, 60);
+    }
+
+    function finishScanSuccess(message, worker) {
+      highlightId = worker.id;
+      hideModal('scanModal');
+      $('qrBanner').classList.remove('hidden');
+      $('qrBanner').innerHTML = `${esc(message)} — <a href="tel:${esc(worker.phone)}" class="underline">کال کریں</a> یا <a href="https://wa.me/${worker.whatsapp || toWa(worker.phone)}" target="_blank" class="underline">WhatsApp</a> <button data-banner-msg="${esc(message)}" class="ml-2 underline font-bold">🔊 سنیں</button>`;
+      const b = $('qrBanner').querySelector('[data-banner-msg]');
+      if (b) b.onclick = () => speakText(b.dataset.bannerMsg);
+      if (tab !== 'workers') switchTab('workers');
+      else renderData();
+      setTimeout(() => $('card-' + worker.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 200);
+    }
+
+    /* ---------- JOB REQUEST -> WHATSAPP ---------- */
+    function openJobModal(id) {
+      const w = db.workers.find(x => x.id === id);
+      if (!w) return;
+      $('jobForm').reset();
+      $('jobWorkerId').value = w.id;
+      $('jobWorkerName').value = w.name;
+      $('jobWorkerPhone').value = w.phone;
+      $('jobTargetLabel').textContent = 'کاریگر: ' + w.name + ' (' + w.phone + ')';
+      showModal('jobModal');
+    }
+    function handleJobSubmit(e) {
+      e.preventDefault();
+      const wName = $('jobWorkerName').value;
+      const wPhone = $('jobWorkerPhone').value;
+      const cName = $('customerName').value.trim();
+      const rawPhone = $('customerPhone').value.trim();
+      const cPhone = normalizePhone(rawPhone);
+      if (!cPhone) return alert('درست پاکستانی موبائل نمبر درج کریں، مثلاً 03001234567۔');
+      const cArea = $('customerArea').value.trim();
+      const details = $('jobDetails').value.trim();
+      const job = {
+        id: makeTicket(),
+        worker: wName,
+        customer: cName,
+        phone: cPhone,
+        details: cArea + ' — ' + details,
+        status: 'Pending',
+        date: new Date().toISOString()
+      };
+      db.jobs.unshift(job);
+      saveDB();
+      hideModal('jobModal');
+      const waNum = toWa(wPhone) || '923035528796';
+      const waMsg = encodeURIComponent(`السلام علیکم ${wName}، ApnaMistri سے نئی جاب درخواست (${job.id}):\nنام: ${cName}\nفون: ${cPhone}\nعلاقہ: ${cArea}\nکام: ${details}`);
+      const url = `https://wa.me/${waNum}?text=${waMsg}`;
+      const win = safe(() => window.open(url, '_blank'));
+      if (!win) location.href = url;
+    }
+
+    /* ---------- PUBLIC WORKER & SHOP REGISTRATION ---------- */
+    function openRegisterModal() { $('workerForm').reset(); showModal('regModal'); }
+    function openShopModal() { $('shopForm').reset(); showModal('shopModal'); }
+
+    function handleWorkerSubmit(e) {
+      e.preventDefault();
+      const phone = normalizePhone($('wPhone').value);
+      if (!phone) return alert('درست پاکستانی موبائل نمبر درج کریں، مثلاً 03001234567۔');
+      const altRaw = $('wAltPhone').value.trim();
+      const altPhone = altRaw ? normalizePhone(altRaw) : '';
+      if (altRaw && !altPhone) return alert('دوسرا نمبر درست نہیں ہے۔');
+      if (db.workers.some(w => w.phone === phone && w.cat === $('wCat').value)) {
+        return alert('یہ موبائل نمبر اس کیٹیگری میں پہلے سے رجسٹرڈ ہے۔');
+      }
+      const token = makeToken();
+      const cnic = cleanCnic($('wCnic').value);
+      const newW = {
+        id: 'w-' + Date.now(),
+        name: $('wName').value.trim(),
+        phone, altPhone,
+        whatsapp: toWa(altPhone || phone),
+        cnic,
+        cat: $('wCat').value,
+        dist: $('wDist').value.trim(),
+        area: $('wArea').value.trim(),
+        exp: Number($('wExp').value) || 0,
+        mode: $('wMode').value,
+        bio: $('wBio').value.trim(),
+        featured: false,
+        status: isAdmin ? 'APPROVED' : 'PENDING',
+        qrVerified: false,
+        editToken: token,
+        createdAt: Date.now()
+      };
+      db.workers.unshift(newW);
+      saveDB();
+      hideModal('regModal');
+      $('workerForm').reset();
+      switchTab('workers');
+      alert(`✅ کاریگر رجسٹر ہو گیا!\n\nStatus: ${newW.status}\nآپ کا Edit Token:\n${token}\n\n(CEO Master Control سے فائنل اپروو ہونے پر یہ کارڈ سب کو نظر آئے گا)`);
+    }
+
+    function handleShopSubmit(e) {
+      e.preventDefault();
+      const phone = normalizePhone($('sPhone').value);
+      if (!phone) return alert('درست پاکستانی موبائل نمبر درج کریں۔');
+      if (db.shops.some(s => s.phone === phone)) return alert('یہ نمبر پہلے سے رجسٹر ہے۔');
+      db.shops.unshift({
+        id: 's-' + Date.now(),
+        name: $('sName').value.trim(),
+        owner: $('sOwner').value.trim(),
+        phone,
+        cat: $('sCat').value,
+        dist: $('sDist').value.trim(),
+        area: $('sArea').value.trim(),
+        status: 'APPROVED',
+        createdAt: Date.now()
+      });
+      saveDB();
+      hideModal('shopModal');
+      $('shopForm').reset();
+      switchTab('shops');
+      alert('✅ دکان کامیابی سے رجسٹر ہو گئی!');
+    }
+
+    /* ---------- QR CODES ---------- */
+    function renderQRBox(url, title, sub, waLink) {
+      qrCurrent = url;
+      $('qrTitle').textContent = title;
+      $('qrSub').textContent = sub || '';
+      $('qrUrl').textContent = url;
+      $('qrLink').href = waLink || url;
+      const box = $('qrcodeBox');
+      box.innerHTML = '';
+      if (typeof QRCode === 'undefined') {
+        box.innerHTML = '<p class="text-xs text-red-600 p-4">QR library لوڈ نہیں ہوئی۔ انٹرنیٹ چیک کریں۔</p>';
+      } else {
+        safe(() => new QRCode(box, { text: url, width: 175, height: 175, colorDark: '#0F3D2E', colorLight: '#ffffff' }));
+      }
+      showModal('qrModal');
+    }
+    function openQR(name, phone, handle) {
+      const waNum = toWa(phone) || ('92' + String(phone).replace(/^0/, ''));
+      const waUrl = 'https://wa.me/' + waNum;
+      renderQRBox(waUrl, name, handle ? '@' + handle + ' | ' + phone : phone, waUrl);
+    }
+    function openWorkerQR(id) {
+      const w = db.workers.find(x => x.id === id);
+      if (!w) return;
+      const waNum = w.whatsapp || toWa(w.phone);
+      const waUrl = 'https://wa.me/' + waNum;
+      renderQRBox(waUrl, w.name, (w.waHandle ? '@' + w.waHandle + ' | ' : '') + w.phone, waUrl);
+    }
+    $('appQrBtn').onclick = () => {
+      const base = location.href.split('#')[0];
+      renderQRBox(base, 'ApnaMistri App QR', 'اسکین کریں اور ویب سائٹ کھولیں', base);
+    };
+    $('qrDownload').onclick = () => {
+      const box = $('qrcodeBox');
+      const canvas = box.querySelector('canvas');
+      const img = box.querySelector('img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+      if (!dataUrl) return alert('QR تیار نہیں ہوا۔');
+      const a = document.createElement('a');
+      a.href = dataUrl; a.download = 'apnamistri-qr.png'; a.click();
+    };
+    $('qrCopy').onclick = async () => {
+      try { await navigator.clipboard.writeText(qrCurrent); alert('لنک کاپی ہو گیا۔'); }
+      catch { prompt('یہ لنک کاپی کریں:', qrCurrent); }
+    };
+
+    /* ---------- OWNER EDIT TOKEN ---------- */
+    function openEditModal(id) {
+      $('editErr').classList.add('hidden');
+      $('editFields').classList.add('hidden');
+      $('editForm').reset();
+      $('editWorkerId').value = id;
+      $('editToken').value = '';
+      showModal('editModal');
+    }
+    $('verifyTokenBtn').onclick = () => {
+      const w = db.workers.find(x => x.id === $('editWorkerId').value);
+      const err = $('editErr');
+      err.classList.add('hidden');
+      if (!w) return;
+      if (!w.editToken || w.editToken !== $('editToken').value.trim()) {
+        err.textContent = '❌ Token غلط ہے۔ صرف رجسٹرڈ مالک تبدیلی کر سکتا ہے۔';
+        err.classList.remove('hidden'); return;
+      }
+      $('editFields').classList.remove('hidden');
+      $('editName').value = w.name;
+      $('editPhone').value = w.phone;
+      $('editCnic').value = w.cnic || '';
+      $('editArea').value = w.area;
+      $('editBio').value = w.bio || '';
+    };
+    $('editForm').onsubmit = e => {
+      e.preventDefault();
+      const w = db.workers.find(x => x.id === $('editWorkerId').value);
+      const err = $('editErr');
+      if (!w) return;
+      if (!isAdmin && (!w.editToken || w.editToken !== $('editToken').value.trim())) {
+        err.textContent = '❌ Token غلط ہے۔'; err.classList.remove('hidden'); return;
+      }
+      const nm = normalizePhone($('editPhone').value);
+      if (!nm) { err.textContent = 'موبائل نمبر درست نہیں (03XXXXXXXXX)'; err.classList.remove('hidden'); return; }
+      w.name = $('editName').value.trim();
+      w.phone = nm; w.whatsapp = toWa(nm);
+      w.cnic = cleanCnic($('editCnic').value);
+      w.area = $('editArea').value.trim();
+      w.bio = $('editBio').value.trim();
+      saveDB(); hideModal('editModal');
+      alert('✅ پروفائل تبدیل ہو گئی۔');
+    };
+
+    /* ---------- AI AGENT ---------- */
+    let agent = { step: 'work', data: {} };
+    function agentBubble(text, isUser, htmlLink) {
+      const div = document.createElement('div');
+      div.className = isUser ? 'chat-bubble-user' : 'chat-bubble-bot';
+      if (htmlLink) div.innerHTML = esc(text) + `<br><a href="${htmlLink}" target="_blank" class="text-emerald-700 underline font-bold">WhatsApp پر بھیجیں</a>`;
+      else div.textContent = text;
+      $('agentLog').appendChild(div);
+      $('agentLog').scrollTop = $('agentLog').scrollHeight;
+    }
+    function agentBot(text, speak = true, link = '') {
+      agentBubble(text, false, link);
+      if (speak) speakText(text);
+    }
+    function setQuickReplies(list) {
+      $('agentQuick').innerHTML = list.map(t => `<button type="button" class="bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-lg px-2 py-1" data-q="${esc(t)}">${esc(t)}</button>`).join('');
+      $('agentQuick').querySelectorAll('[data-q]').forEach(b => b.onclick = () => { $('agentInput').value = b.dataset.q; agentSend(); });
+    }
+    $('agentOpen').onclick = () => {
+      showModal('agentModal');
+      if (!$('agentLog').children.length) {
+        agent = { step: 'work', data: {} };
+        agentBot('السلام علیکم! میں اپنا مستری کا AI ایجنٹ ہوں۔ کیا کام کرانا ہے؟ (مثلاً پلمبر، الیکٹریشن، سولر، اے سی)', true);
+        setQuickReplies(['سولر اور یو پی ایس', 'الیکٹریشن', 'پلمبر', 'اے سی و فریج']);
+      }
+    };
+    $('agentSendBtn').onclick = agentSend;
+    $('agentInput').addEventListener('keydown', e => { if (e.key === 'Enter') agentSend(); });
+
+    function matchCategory(text) {
+      const t = text.toLowerCase();
+      if (t.includes('سولر') || t.includes('solar') || t.includes('ups') || t.includes('یو پی ایس')) return 'Solar & UPS';
+      if (t.includes('الیکٹریشن') || t.includes('electric') || t.includes('وائرنگ')) return 'Electrician';
+      if (t.includes('پلمبر') || t.includes('plumb') || t.includes('پانی')) return 'Plumber';
+      if (t.includes('اے سی') || t.includes('ac') || t.includes('فریج') || t.includes('fridge') || t.includes('واشنگ')) return 'AC & Fridge';
+      if (t.includes('کارپینٹر') || t.includes('carpenter') || t.includes('لکڑ')) return 'Carpenter';
+      if (t.includes('راج') || t.includes('mason') || t.includes('ٹھیکیدار') || t.includes('مستری')) return 'Mason';
+      if (t.includes('مکینک') || t.includes('mechanic') || t.includes('گاڑی')) return 'Mechanic';
+      return 'Solar & UPS';
+    }
+    function agentSend() {
+      const val = $('agentInput').value.trim();
+      if (!val) return;
+      agentBubble(val, true);
+      $('agentInput').value = '';
+      const s = agent;
+      if (s.step === 'work') {
+        s.data.rawWork = val; s.data.category = matchCategory(val); s.step = 'area';
+        agentBot('کہاں کام کرنا ہے؟ کالونی، محلہ یا شہر بتائیں (مثلاً میانوالی، DHA Phase 5 Lahore)۔', true);
+        setQuickReplies(['میانوالی', 'Lahore', 'DHA Phase 5 Lahore', 'Multan', 'Rawalpindi']);
+      } else if (s.step === 'area') {
+        s.data.area = val; s.step = 'time';
+        agentBot('کب چاہیے — ابھی، آج، یا کس دن؟', true);
+        setQuickReplies(['ابھی / ASAP', 'آج شام', 'کل صبح']);
+      } else if (s.step === 'time') {
+        s.data.time = val; s.step = 'name';
+        agentBot('آپ کا نام کیا ہے؟ (اختیاری)', true);
+        setQuickReplies(['Customer']);
+      } else if (s.step === 'name') {
+        s.data.customer = val || 'Customer'; s.step = 'mobile';
+        agentBot('اپنا موبائل نمبر دیں (03XXXXXXXXX)۔', true);
+        setQuickReplies([]);
+      } else if (s.step === 'mobile') {
+        const m = normalizePhone(val);
+        if (!m) { agentBot('نمبر درست نہیں۔ دوبارہ لکھیں۔', true); return; }
+        s.data.mobile = m;
+        const matched = db.workers.find(w => w.cat === s.data.category) || db.workers[0];
+        const wName = matched ? matched.name : 'محمد شفیق';
+        const wPhone = matched ? matched.phone : '03035528796';
+        const ticketId = makeTicket();
+        db.jobs.unshift({ id: ticketId, worker: wName, customer: s.data.customer, phone: m, details: `${s.data.rawWork} | علاقہ: ${s.data.area} | وقت: ${s.data.time} | (AI Agent)`, status: 'Pending', date: new Date().toISOString() });
+        saveDB();
+        const waNum = matched && matched.whatsapp ? matched.whatsapp : toWa(wPhone);
+        const waMsg = encodeURIComponent(`السلام علیکم ${wName}، ApnaMistri AI Agent سے جاب درخواست (${ticketId}):\nکام: ${s.data.rawWork}\nعلاقہ: ${s.data.area}\nوقت: ${s.data.time}\nگاہک: ${s.data.customer}\nموبائل: ${m}`);
+        const waUrl = `https://wa.me/${waNum}?text=${waMsg}`;
+        agentBot(`شکریہ! جاب درج ہو گئی۔ ٹکٹ: ${ticketId}`, true);
+        agentBot(`🎫 Ticket: ${ticketId} — کام: ${s.data.rawWork} — علاقہ: ${s.data.area} — موبائل: ${m}`, false, waUrl);
+        setQuickReplies(['نیا کام / New Job']);
+        const btn = $('agentQuick').querySelector('[data-q]');
+        if (btn) btn.onclick = () => { $('agentLog').innerHTML = ''; $('agentOpen').click(); };
+        const win = safe(() => window.open(waUrl, '_blank'));
+        if (!win) location.href = waUrl;
+        agent = { step: 'work', data: {} };
+      }
+    }
+
+    /* ---------- EXPORT / BACKUP / RESTORE ---------- */
+    function downloadFile(name, blob) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function exportCSV() {
+      if (!db.jobs.length) return alert('کوئی جاب ڈیٹا موجود نہیں ہے۔');
+      const rows = [['Ticket', 'Worker', 'Customer', 'Phone', 'Details', 'Status', 'Date'], ...db.jobs.map(j => [j.id, j.worker, j.customer, j.phone, j.details, j.status, j.date])];
+      const csv = '\uFEFF' + rows.map(r => r.map(x => '"' + String(x ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+      downloadFile('apnamistri-jobs.csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    }
+    function exportJSON() {
+      downloadFile('apnamistri-backup.json', new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
+    }
+    $('restoreFile').onchange = e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const x = JSON.parse(reader.result);
+          if (!x || !Array.isArray(x.workers) || !Array.isArray(x.shops) || !Array.isArray(x.jobs)) throw new Error('bad');
+          if (!confirm('موجودہ ڈیٹا کی جگہ بیک اپ کا ڈیٹا آئے گا۔ جاری رکھیں؟')) return;
+          db = x; saveDB(); alert('✅ بیک اپ بحال ہو گیا۔');
+        } catch { alert('درست ApnaMistri JSON بیک اپ منتخب کریں۔'); }
+        finally { e.target.value = ''; }
+      };
+      reader.readAsText(f);
+    };
+
+    /* ---------- FILTERS / DOWNLOAD / LANGUAGE ---------- */
+    function clearFilter() {
+      $('filterDist').value = ''; $('filterCat').value = ''; $('filterSearch').value = '';
+      renderData();
+    }
+    $('filterDist').onchange = renderData;
+    $('filterCat').onchange = renderData;
+    $('filterSearch').oninput = renderData;
+    $('downloadApp').onclick = () => {
+      const html = '<!doctype html>\n' + document.documentElement.outerHTML;
+      downloadFile('index.html', new Blob([html], { type: 'text/html;charset=utf-8' }));
+    };
+    $('langBtn').onclick = () => {
+      lang = lang === 'ur' ? 'en' : 'ur';
+      $('langBtn').textContent = lang === 'ur' ? 'EN' : 'اردو';
+      if (lang === 'en') {
+        $('heroTitle').textContent = 'Find your local karigar or shop in one click';
+        $('heroSub').textContent = 'Plumber, Electrician, AC & Fridge, Washing Machine, Solar, Carpenter and Contractors — contact directly on WhatsApp with zero commission.';
+      } else {
+        $('heroTitle').textContent = 'اپنے علاقے کا مستری ہو یا دکاندار، اب ایک کلک پر';
+        $('heroSub').textContent = 'پلمبر، الیکٹریشن، اے سی و فریج، واشنگ مشین، سولر، کارپینٹر اور راج مستری — بغیر کسی کمیشن کے براہِ راست WhatsApp پر۔';
+      }
+    };
+
+    /* ---------- QR DEEP LINK AUTO-FILL ---------- */
+    function checkHash() {
+      const m = location.hash.match(/^#(worker|shop)=([^&]+)(?:&cat=([^&]+))?(?:&district=([^&]+))?/);
+      if (!m) return;
+      const type = m[1]; let id, cat, dist;
+      try { id = decodeURIComponent(m[2]); cat = m[3] ? decodeURIComponent(m[3]) : ''; dist = m[4] ? decodeURIComponent(m[4]) : ''; } catch { return; }
+      if (type === 'worker') {
+        const w = db.workers.find(x => x.id === id);
+        if (!w) return;
+        highlightId = id;
+        if (dist) $('filterDist').value = dist;
+        if (cat) $('filterCat').value = cat;
+        $('filterSearch').value = '';
+        switchTab('workers');
+        $('qrBanner').classList.remove('hidden');
+        $('qrBanner').innerHTML = `✅ QR اسکین ہو گیا — کاریگر: ${esc(w.name)} (${esc(catLabel(w.cat))}) • ${esc(w.area)}، ${esc(w.dist)} — 
+          <a href="tel:${esc(w.phone)}" class="underline">کال کریں</a> یا 
+          <a href="https://wa.me/${w.whatsapp || toWa(w.phone)}" target="_blank" class="underline">WhatsApp</a>
+          <button data-banner-msg="QR اسکین ہو گیا" class="underline font-bold ml-2">🔊 سنیں</button>`;
+        const b = $('qrBanner').querySelector('[data-banner-msg]');
+        if (b) b.onclick = () => speakText(b.dataset.bannerMsg);
+        setTimeout(() => $('card-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+      }
+    }
+
+    /* ---------- BOOT ---------- */
+    $('year').textContent = new Date().getFullYear();
+    safe(() => localStorage.removeItem('apna_mistri_db'));
+    loadDB();
+    renderCategories();
+    renderData();
+    checkHash();
+    window.addEventListener('hashchange', checkHash);
+  </script>
+</body>
+</html>
